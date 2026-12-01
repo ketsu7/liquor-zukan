@@ -164,12 +164,13 @@
 <!-- 図鑑タブ -->
 <div id="view-list" class="container">
   <div class="filters" id="category-filters">
-    <button class="filter-btn active" onclick="setFilter('すべて')">すべて</button>
-    <button class="filter-btn" onclick="setFilter('ウイスキー')">ウイスキー</button>
-    <button class="filter-btn" onclick="setFilter('ジン')">ジン</button>
-    <button class="filter-btn" onclick="setFilter('日本酒')">日本酒</button>
-    <button class="filter-btn" onclick="setFilter('焼酎')">焼酎</button>
-    <button class="filter-btn" onclick="setFilter('その他')">その他</button>
+  <button class="filter-btn active" onclick="setFilter('すべて')">すべて</button>
+  <button class="filter-btn" onclick="setFilter('ウイスキー')">ウイスキー</button>
+  <button class="filter-btn" onclick="setFilter('ジン')">ジン</button>
+  <button class="filter-btn" onclick="setFilter('ワイン')">ワイン</button>
+  <button class="filter-btn" onclick="setFilter('日本酒')">日本酒</button>
+  <button class="filter-btn" onclick="setFilter('焼酎')">焼酎</button>
+  <button class="filter-btn" onclick="setFilter('その他')">その他</button>
   </div>
   <div id="list-status" class="status-msg">読み込み中...</div>
   <div class="grid" id="zukan-grid"></div>
@@ -198,7 +199,7 @@
     <div class="form-group">
       <label>カテゴリ</label>
       <select id="f-category">
-        <option>ウイスキー</option><option>ジン</option><option>日本酒</option>
+        <option>ウイスキー</option><option>ジン</option><option>ワイン</option><option>日本酒</option>
         <option>焼酎</option><option>その他</option>
       </select>
     </div>
@@ -255,7 +256,7 @@
         <div class="form-group">
           <label>カテゴリ</label>
           <select id="e-category">
-            <option>ウイスキー</option><option>ジン</option><option>日本酒</option>
+            <option>ウイスキー</option><option>ジン</option><option>ワイン</option><option>日本酒</option>
             <option>焼酎</option><option>その他</option>
           </select>
         </div>
