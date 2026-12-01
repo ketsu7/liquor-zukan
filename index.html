@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>お酒図鑑</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --card: #1e1e1e;
+      --text: #f0f0f0;
+      --muted: #a0a0a0;
+      --accent: #d4a359;
+      --border: #333;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text);
+      padding-bottom: 80px;
+    }
+    header {
+      padding: 16px; text-align: center;
+      border-bottom: 1px solid var(--border);
+      font-weight: bold; letter-spacing: 2px; color: var(--accent);
+    }
+    .container { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .hidden { display: none !important; }
+
+    /* 下部ナビゲーション */
+    nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #181818; border-top: 1px solid var(--border);
+      display: flex; z-index: 100;
+    }
+    nav button {
+      flex: 1; padding: 14px; background: none; border: none;
+      color: var(--muted); font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    nav button.active { color: var(--accent); border-top: 2px solid var(--accent); }
+
+    /* カテゴリフィルター */
+    .filters {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; margin-bottom: 12px;
+    }
+    .filter-btn {
+      padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); white-space: nowrap; cursor: pointer; font-size: 13px;
+    }
+    .filter-btn.active { background: var(--accent); color: #121212; border-color: var(--accent); font-weight: bold; }
+
+    /* 図鑑グリッド */
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .card {
+      background: var(--card); border-radius: 10px; overflow: hidden;
+      border: 1px solid var(--border); cursor: pointer;
+    }
+    .card img { width: 100%; height: 160px; object-fit: cover; background: #2a2a2a; display: block; }
+    .card-body { padding: 10px; }
+    .badge {
+      display: inline-block; font-size: 10px; padding: 2px 6px;
+      border-radius: 4px; background: #2e2618; color: var(--accent); margin-bottom: 4px;
+    }
+    .card-title { font-size: 14px; font-weight: bold; line-height: 1.3; margin-bottom: 4px; }
+    .card-sub { font-size: 11px; color: var(--muted); }
+    .stars { color: var(--accent); font-size: 12px; margin-top: 4px; }
+
+    /* 登録フォーム */
+    .upload-box {
+      border: 2px dashed var(--border); border-radius: 12px; padding: 24px;
+      text-align: center; margin-bottom: 16px; cursor: pointer; background: var(--card);
+    }
+    .upload-box img { max-width: 100%; max-height: 240px; border-radius: 8px; margin-top: 10px; }
+    .btn {
+      width: 100%; padding: 14px; border-radius: 8px; border: none;
+      background: var(--accent); color: #121212; font-weight: bold; font-size: 15px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border);
+      background: #252525; color: var(--text); font-size: 14px;
+    }
+    .specs-preview {
+      background: #252525; padding: 10px; border-radius: 6px; font-size: 13px;
+      border: 1px solid var(--border);
+    }
+    .spec-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #333; }
+    .spec-row:last-child { border-bottom: none; }
+
+    /* モーダル */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    }
+    .modal {
+      background: var(--card); border-radius: 12px; max-width: 500px; width: 100%;
+      max-height: 90vh; overflow-y: auto; border: 1px solid var(--border);
+    }
+    .modal img { width: 100%; max-height: 280px; object-fit: cover; }
+    .modal-body { padding: 16px; }
+    .modal-close {
+      float: right; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer;
+    }
+    .status-msg { text-align: center; padding: 12px; font-size: 13px; color: var(--accent); }
+  </style>
+</head>
+<body>
+
+<header>LIQUOR ZUKAN</header>
+
+<!-- 図鑑タブ -->
+<div id="view-list" class="container">
+  <div class="filters" id="category-filters">
+    <button class="filter-btn active" onclick="setFilter('すべて')">すべて</button>
+    <button class="filter-btn" onclick="setFilter('ウイスキー')">ウイスキー</button>
+    <button class="filter-btn" onclick="setFilter('ジン')">ジン</button>
+    <button class="filter-btn" onclick="setFilter('日本酒')">日本酒</button>
+    <button class="filter-btn" onclick="setFilter('焼酎')">焼酎</button>
+    <button class="filter-btn" onclick="setFilter('その他')">その他</button>
+  </div>
+  <div id="list-status" class="status-msg">読み込み中...</div>
+  <div class="grid" id="zukan-grid"></div>
+</div>
+
+<!-- 登録タブ -->
+<div id="view-add" class="container hidden">
+  <label class="upload-box" style="display:block;">
+    <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="handlePhotoSelect(event)">
+    <div id="upload-placeholder">📷 タップしてラベルを撮影 / 選択</div>
+    <img id="preview-img" class="hidden">
+  </label>
+
+  <button id="analyze-btn" class="btn hidden" onclick="analyzePhoto()" style="margin-bottom: 16px;">
+    🔍 AIで銘柄を検索・自動入力
+  </button>
+  <div id="analyze-status" class="status-msg hidden"></div>
+
+  <div id="result-form" class="hidden">
+    <div class="form-group">
+      <label>カテゴリ</label>
+      <select id="f-category">
+        <option>ウイスキー</option><option>ジン</option><option>日本酒</option>
+        <option>焼酎</option><option>その他</option>
+      </select>
+    </div>
+    <div class="form-group"><label>銘柄名</label><input id="f-name" type="text"></div>
+    <div class="form-group"><label>生産者・蒸留所</label><input id="f-producer" type="text"></div>
+    <div class="form-group" style="display:flex; gap:8px;">
+      <div style="flex:2;"><label>産地</label><input id="f-origin" type="text"></div>
+      <div style="flex:1;"><label>度数</label><input id="f-abv" type="text"></div>
+    </div>
+    <div class="form-group">
+      <label>固有スペック（AI自動抽出）</label>
+      <div id="f-specs-preview" class="specs-preview"></div>
+    </div>
+    <div class="form-group"><label>特徴・テイスティングノート</label><textarea id="f-notes" rows="3"></textarea></div>
+    <div class="form-group">
+      <label>自分の評価</label>
+      <select id="f-rating">
+        <option value="5">★★★★★ (5)</option>
+        <option value="4">★★★★☆ (4)</option>
+        <option value="3" selected>★★★☆☆ (3)</option>
+        <option value="2">★★☆☆☆ (2)</option>
+        <option value="1">★☆☆☆☆ (1)</option>
+      </select>
+    </div>
+    <div class="form-group"><label>一言メモ（飲み方・場所など）</label><input id="f-memo" type="text" placeholder="ハイボールが旨い、〇〇バーにて 等"></div>
+
+    <button id="save-btn" class="btn" onclick="saveEntry()">図鑑に登録する</button>
+  </div>
+</div>
+
+<!-- 詳細モーダル -->
+<div id="detail-modal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <img id="m-img" src="">
+    <div class="modal-body">
+      <button class="modal-close" onclick="closeModal()">×</button>
+      <span id="m-cat" class="badge"></span>
+      <h2 id="m-name" style="margin-bottom:4px;"></h2>
+      <div id="m-sub" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></div>
+      <div id="m-rating" class="stars" style="font-size:16px; margin-bottom:12px;"></div>
+      <div id="m-specs" class="specs-preview" style="margin-bottom:12px;"></div>
+      <p id="m-notes" style="font-size:13px; line-height:1.6; margin-bottom:12px;"></p>
+      <div id="m-memo" style="font-size:13px; background:#2a241a; padding:10px; border-radius:6px; color:#f0d8a8;"></div>
+      <div id="m-date" style="font-size:11px; color:var(--muted); margin-top:12px; text-align:right;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ナビゲーション -->
+<nav>
+  <button id="nav-list" class="active" onclick="switchTab('list')">📖 図鑑</button>
+  <button id="nav-add" onclick="switchTab('add')">📷 登録</button>
+</nav>
+
+<script>
+  // ★ここにGASのウェブアプリURLを貼り付ける
+  const GAS_URL = 'YOUR_GAS_WEB_APP_URL';
+
+  let allItems = [];
+  let currentFilter = 'すべて';
+  let resizedBase64 = '';
+  let currentSpecs = {};
+
+  // 初期読み込み
+  window.onload = () => fetchList();
+
+  function switchTab(tab) {
+    document.getElementById('view-list').classList.toggle('hidden', tab !== 'list');
+    document.getElementById('view-add').classList.toggle('hidden', tab !== 'add');
+    document.getElementById('nav-list').classList.toggle('active', tab === 'list');
+    document.getElementById('nav-add').classList.toggle('active', tab === 'add');
+  }
+
+  // 一覧取得
+  async function fetchList() {
+    const status = document.getElementById('list-status');
+    status.classList.remove('hidden');
+    status.textContent = '図鑑を読み込み中...';
+    try {
+      const res = await fetch(GAS_URL);
+      const json = await res.json();
+      allItems = json.data || [];
+      renderGrid();
+      status.classList.toggle('hidden', allItems.length > 0);
+      if (allItems.length === 0) status.textContent = 'まだ登録がありません。「📷 登録」から追加してください。';
+    } catch (e) {
+      status.textContent = '読み込みに失敗しました。GASのURLを確認してください。';
+    }
+  }
+
+  function setFilter(cat) {
+    currentFilter = cat;
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent === cat);
+    });
+    renderGrid();
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('zukan-grid');
+    const filtered = currentFilter === 'すべて'
+      ? allItems
+      : allItems.filter(i => i.category === currentFilter);
+
+    grid.innerHTML = filtered.map(item => `
+      <div class="card" onclick="openModal('${item.id}')">
+        <img src="${item.imageUrl || ''}" alt="${item.name}" loading="lazy">
+        <div class="card-body">
+          <span class="badge">${item.category}</span>
+          <div class="card-title">${item.name}</div>
+          <div class="card-sub">${item.origin} / ${item.abv}</div>
+          <div class="stars">${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // 画像選択 ＆ ブラウザ側で軽量リサイズ（長辺1000px・JPEG品質0.75）
+  function handlePhotoSelect(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const maxSide = 1000;
+        let w = img.width, h = img.height;
+        if (w > h && w > maxSide) { h *= maxSide / w; w = maxSide; }
+        else if (h > maxSide) { w *= maxSide / h; h = maxSide; }
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.75);
+        resizedBase64 = dataUrl.split(',')[1];
+
+        document.getElementById('preview-img').src = dataUrl;
+        document.getElementById('preview-img').classList.remove('hidden');
+        document.getElementById('upload-placeholder').classList.add('hidden');
+        document.getElementById('analyze-btn').classList.remove('hidden');
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Gemini APIでラベル解析
+  async function analyzePhoto() {
+    const btn = document.getElementById('analyze-btn');
+    const status = document.getElementById('analyze-status');
+    btn.disabled = true;
+    status.classList.remove('hidden');
+    status.textContent = 'ラベルを読み取ってGoogle検索中...（5〜10秒ほどかかります）';
+
+    try {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' }, // CORSプリフライト回避
+        body: JSON.stringify({ action: 'analyze', imageBase64: resizedBase64, mimeType: 'image/jpeg' })
+      });
+      const json = await res.json();
+      if (json.status !== 'ok') throw new Error(json.message);
+
+      const d = json.data;
+      document.getElementById('f-category').value = d.category || 'その他';
+      document.getElementById('f-name').value = d.name || '';
+      document.getElementById('f-producer').value = d.producer || '';
+      document.getElementById('f-origin').value = d.origin || '';
+      document.getElementById('f-abv').value = d.abv || '';
+      document.getElementById('f-notes').value = d.notes || '';
+      currentSpecs = d.specs || {};
+      renderSpecs('f-specs-preview', currentSpecs);
+
+      document.getElementById('result-form').classList.remove('hidden');
+      status.textContent = '解析完了！内容を確認して登録してください。';
+    } catch (e) {
+      status.textContent = '解析に失敗しました: ' + e.message;
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  // スプレッドシート＆ドライブに保存
+  async function saveEntry() {
+    const btn = document.getElementById('save-btn');
+    btn.disabled = true;
+    btn.textContent = '保存中...';
+
+    const item = {
+      category: document.getElementById('f-category').value,
+      name: document.getElementById('f-name').value,
+      producer: document.getElementById('f-producer').value,
+      origin: document.getElementById('f-origin').value,
+      abv: document.getElementById('f-abv').value,
+      specs: currentSpecs,
+      notes: document.getElementById('f-notes').value,
+      rating: Number(document.getElementById('f-rating').value),
+      memo: document.getElementById('f-memo').value
+    };
+
+    try {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'save', imageBase64: resizedBase64, mimeType: 'image/jpeg', item })
+      });
+      const json = await res.json();
+      if (json.status !== 'ok') throw new Error(json.message);
+
+      alert('図鑑に登録しました！');
+      resetForm();
+      switchTab('list');
+      fetchList();
+    } catch (e) {
+      alert('保存に失敗しました: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '図鑑に登録する';
+    }
+  }
+
+  function resetForm() {
+    resizedBase64 = '';
+    currentSpecs = {};
+    document.getElementById('photo-input').value = '';
+    document.getElementById('preview-img').classList.add('hidden');
+    document.getElementById('upload-placeholder').classList.remove('hidden');
+    document.getElementById('analyze-btn').classList.add('hidden');
+    document.getElementById('result-form').classList.add('hidden');
+    document.getElementById('analyze-status').classList.add('hidden');
+    document.getElementById('f-memo').value = '';
+  }
+
+  function renderSpecs(elId, specsObj) {
+    const entries = Object.entries(specsObj || {});
+    document.getElementById(elId).innerHTML = entries.length
+      ? entries.map(([k, v]) => `<div class="spec-row"><span style="color:var(--muted)">${k}</span><span>${v}</span></div>`).join('')
+      : '<span style="color:var(--muted)">情報なし</span>';
+  }
+
+  function openModal(id) {
+    const item = allItems.find(i => i.id === id);
+    if (!item) return;
+    document.getElementById('m-img').src = item.imageUrl || '';
+    document.getElementById('m-cat').textContent = item.category;
+    document.getElementById('m-name').textContent = item.name;
+    document.getElementById('m-sub').textContent = `${item.producer} / ${item.origin} / ${item.abv}`;
+    document.getElementById('m-rating').textContent = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
+    renderSpecs('m-specs', item.specs);
+    document.getElementById('m-notes').textContent = item.notes;
+    const memoEl = document.getElementById('m-memo');
+    memoEl.textContent = item.memo ? `メモ: ${item.memo}` : '';
+    memoEl.classList.toggle('hidden', !item.memo);
+    document.getElementById('m-date').textContent = `登録日: ${item.date}`;
+    document.getElementById('detail-modal').classList.remove('hidden');
+  }
+
+  function closeModal() {
+    document.getElementById('detail-modal').classList.add('hidden');
+  }
+</script>
+</body>
+</html>
