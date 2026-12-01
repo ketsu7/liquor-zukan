@@ -359,7 +359,7 @@
     `).join('');
   }
 
-　async function handlePhotoSelect(event) {
+　  async function handlePhotoSelect(event) {
     let file = event.target.files[0];
     if (!file) return;
 
@@ -367,6 +367,7 @@
     status.classList.remove('hidden');
     status.textContent = '写真を読み込み中...';
 
+    // HEIC変換を試す（失敗しても止まらず次の読み込みへ進む）
     try {
       const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || /\.heic$/i.test(file.name);
       if (isHeic && typeof heic2any === 'function') {
@@ -374,53 +375,51 @@
         const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.8 });
         file = Array.isArray(converted) ? converted[0] : converted;
       }
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          try {
-            const canvas = document.createElement('canvas');
-            const maxSide = 800;
-            let w = img.width, h = img.height;
-            if (w > h && w > maxSide) {
-              h = Math.round(h * (maxSide / w));
-              w = maxSide;
-            } else if (h > maxSide) {
-              w = Math.round(w * (maxSide / h));
-              h = maxSide;
-            }
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, w, h);
-
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
-            resizedBase64 = dataUrl.split(',')[1];
-
-            canvas.width = 0;
-            canvas.height = 0;
-
-            const preview = document.getElementById('preview-img');
-            preview.src = dataUrl;
-            preview.classList.remove('hidden');
-            document.getElementById('analyze-btn').classList.remove('hidden');
-            status.textContent = '写真を読み込みました。「AIで銘柄を検索・自動入力」を押してください。';
-          } catch (err) {
-            status.textContent = '写真の処理に失敗しました。別の写真でお試しください。';
-          }
-        };
-        img.onerror = () => {
-          status.textContent = 'この画像形式は読み込めませんでした。別の写真をお試しください。';
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-    } catch (err) {
-      status.textContent = '画像変換に失敗しました: ' + err.message;
+    } catch (convErr) {
+      status.textContent = '標準形式で読み込みを試行中...';
     }
-  }
 
+    // 通常の画像読み込み＆リサイズ
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          const maxSide = 800;
+          let w = img.width, h = img.height;
+          if (w > h && w > maxSide) {
+            h = Math.round(h * (maxSide / w));
+            w = maxSide;
+          } else if (h > maxSide) {
+            w = Math.round(w * (maxSide / h));
+            h = maxSide;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+          resizedBase64 = dataUrl.split(',')[1];
+          canvas.width = 0;
+          canvas.height = 0;
+
+          const preview = document.getElementById('preview-img');
+          preview.src = dataUrl;
+          preview.classList.remove('hidden');
+          document.getElementById('analyze-btn').classList.remove('hidden');
+          status.textContent = '写真を読み込みました。「AIで銘柄を検索・自動入力」を押してください。';
+        } catch (err) {
+          status.textContent = '写真の処理に失敗しました。別の写真でお試しください。';
+        }
+      };
+      img.onerror = () => {
+        status.textContent = 'この画像形式は読み込めませんでした。別の写真をお試しください。';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
 
   async function analyzePhoto() {
     const btn = document.getElementById('analyze-btn');
