@@ -4,6 +4,41 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>お酒図鑑</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121212">
+<link id="app-icon" rel="icon">
+<link id="apple-icon" rel="apple-touch-icon">
+<link id="app-manifest" rel="manifest">
+<script>
+  // 外部画像なしで専用アイコンと全画面設定を自動生成
+  (function() {
+    const c = document.createElement('canvas');
+    c.width = 180; c.height = 180;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#121212';
+    ctx.fillRect(0, 0, 180, 180);
+    ctx.font = '110px serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🥃', 90, 96);
+    const iconUrl = c.toDataURL('image/png');
+    document.getElementById('app-icon').href = iconUrl;
+    document.getElementById('apple-icon').href = iconUrl;
+
+    const manifest = {
+      name: 'お酒図鑑',
+      short_name: 'お酒図鑑',
+      display: 'standalone',
+      background_color: '#121212',
+      theme_color: '#121212',
+      start_url: location.href,
+      icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    document.getElementById('app-manifest').href = URL.createObjectURL(blob);
+  })();
+</script>
   <style>
     :root {
       --bg: #121212;
