@@ -5,40 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>お酒図鑑</title>
   <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#121212">
-<link id="app-icon" rel="icon">
-<link id="apple-icon" rel="apple-touch-icon">
-<link id="app-manifest" rel="manifest">
-<script>
-  // 外部画像なしで専用アイコンと全画面設定を自動生成
-  (function() {
-    const c = document.createElement('canvas');
-    c.width = 180; c.height = 180;
-    const ctx = c.getContext('2d');
-    ctx.fillStyle = '#121212';
-    ctx.fillRect(0, 0, 180, 180);
-    ctx.font = '110px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🥃', 90, 96);
-    const iconUrl = c.toDataURL('image/png');
-    document.getElementById('app-icon').href = iconUrl;
-    document.getElementById('apple-icon').href = iconUrl;
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#121212">
+  <link id="app-icon" rel="icon">
+  <link id="apple-icon" rel="apple-touch-icon">
+  <link id="app-manifest" rel="manifest">
+  <script>
+    (function() {
+      const c = document.createElement('canvas');
+      c.width = 180; c.height = 180;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#121212';
+      ctx.fillRect(0, 0, 180, 180);
+      ctx.font = '110px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🥃', 90, 96);
+      const iconUrl = c.toDataURL('image/png');
+      document.getElementById('app-icon').href = iconUrl;
+      document.getElementById('apple-icon').href = iconUrl;
 
-    const manifest = {
-      name: 'お酒図鑑',
-      short_name: 'お酒図鑑',
-      display: 'standalone',
-      background_color: '#121212',
-      theme_color: '#121212',
-      start_url: location.href,
-      icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
-    };
-    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-    document.getElementById('app-manifest').href = URL.createObjectURL(blob);
-  })();
-</script>
+      const manifest = {
+        name: 'お酒図鑑',
+        short_name: 'お酒図鑑',
+        display: 'standalone',
+        background_color: '#121212',
+        theme_color: '#121212',
+        start_url: location.href,
+        icons: [{ src: iconUrl, sizes: '180x180', type: 'image/png' }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('app-manifest').href = URL.createObjectURL(blob);
+    })();
+  </script>
   <style>
     :root {
       --bg: #121212;
@@ -47,6 +46,7 @@
       --muted: #a0a0a0;
       --accent: #d4a359;
       --border: #333;
+      --danger: #cf6679;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -100,17 +100,33 @@
     .card-sub { font-size: 11px; color: var(--muted); }
     .stars { color: var(--accent); font-size: 12px; margin-top: 4px; }
 
-    /* 登録フォーム */
+    /* 撮影・選択ボックス */
     .upload-box {
-      border: 2px dashed var(--border); border-radius: 12px; padding: 24px;
-      text-align: center; margin-bottom: 16px; cursor: pointer; background: var(--card);
+      border: 2px dashed var(--border); border-radius: 12px; padding: 20px;
+      text-align: center; margin-bottom: 16px; background: var(--card);
     }
-    .upload-box img { max-width: 100%; max-height: 240px; border-radius: 8px; margin-top: 10px; }
+    .photo-btn-group { display: flex; gap: 10px; }
+    .photo-select-btn {
+      flex: 1; padding: 14px 8px; border-radius: 8px; border: 1px solid var(--border);
+      background: #282828; color: var(--text); font-size: 13px; font-weight: bold; cursor: pointer;
+    }
+    .photo-select-btn:active { background: #333; }
+    .upload-box img { max-width: 100%; max-height: 240px; border-radius: 8px; margin-top: 12px; }
+
+    /* 汎用ボタン・フォーム */
     .btn {
       width: 100%; padding: 14px; border-radius: 8px; border: none;
       background: var(--accent); color: #121212; font-weight: bold; font-size: 15px; cursor: pointer;
     }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-secondary {
+      width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #252525; color: var(--text); font-weight: bold; font-size: 14px; cursor: pointer;
+    }
+    .btn-danger {
+      width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--danger);
+      background: transparent; color: var(--danger); font-size: 13px; cursor: pointer; margin-top: 12px;
+    }
     .form-group { margin-bottom: 12px; }
     .form-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
     .form-group input, .form-group select, .form-group textarea {
@@ -126,17 +142,17 @@
 
     /* モーダル */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
       display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 200;
     }
     .modal {
       background: var(--card); border-radius: 12px; max-width: 500px; width: 100%;
       max-height: 90vh; overflow-y: auto; border: 1px solid var(--border);
     }
-    .modal img { width: 100%; max-height: 280px; object-fit: cover; }
+    .modal img { width: 100%; max-height: 260px; object-fit: cover; }
     .modal-body { padding: 16px; }
     .modal-close {
-      float: right; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer;
+      float: right; background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1;
     }
     .status-msg { text-align: center; padding: 12px; font-size: 13px; color: var(--accent); }
   </style>
@@ -161,11 +177,17 @@
 
 <!-- 登録タブ -->
 <div id="view-add" class="container hidden">
-  <label class="upload-box" style="display:block;">
-    <input type="file" id="photo-input" accept="image/*" class="hidden" onchange="handlePhotoSelect(event)">
-    <div id="upload-placeholder">📷 タップしてラベルを撮影 / 選択</div>
+  <div class="upload-box">
+    <!-- カメラ直接起動用 & アルバム選択用 -->
+    <input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden" onchange="handlePhotoSelect(event)">
+    <input type="file" id="album-input" accept="image/*" class="hidden" onchange="handlePhotoSelect(event)">
+
+    <div class="photo-btn-group">
+      <button type="button" class="photo-select-btn" onclick="document.getElementById('camera-input').click()">📷 カメラで撮影</button>
+      <button type="button" class="photo-select-btn" onclick="document.getElementById('album-input').click()">🖼️ アルバムから選択</button>
+    </div>
     <img id="preview-img" class="hidden">
-  </label>
+  </div>
 
   <button id="analyze-btn" class="btn hidden" onclick="analyzePhoto()" style="margin-bottom: 16px;">
     🔍 AIで銘柄を検索・自動入力
@@ -207,20 +229,62 @@
   </div>
 </div>
 
-<!-- 詳細モーダル -->
+<!-- 詳細・編集モーダル -->
 <div id="detail-modal" class="modal-bg hidden" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <img id="m-img" src="">
     <div class="modal-body">
       <button class="modal-close" onclick="closeModal()">×</button>
-      <span id="m-cat" class="badge"></span>
-      <h2 id="m-name" style="margin-bottom:4px;"></h2>
-      <div id="m-sub" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></div>
-      <div id="m-rating" class="stars" style="font-size:16px; margin-bottom:12px;"></div>
-      <div id="m-specs" class="specs-preview" style="margin-bottom:12px;"></div>
-      <p id="m-notes" style="font-size:13px; line-height:1.6; margin-bottom:12px;"></p>
-      <div id="m-memo" style="font-size:13px; background:#2a241a; padding:10px; border-radius:6px; color:#f0d8a8;"></div>
-      <div id="m-date" style="font-size:11px; color:var(--muted); margin-top:12px; text-align:right;"></div>
+
+      <!-- 閲覧モード -->
+      <div id="modal-view-mode">
+        <span id="m-cat" class="badge"></span>
+        <h2 id="m-name" style="margin-bottom:4px; padding-right:24px;"></h2>
+        <div id="m-sub" style="font-size:13px; color:var(--muted); margin-bottom:10px;"></div>
+        <div id="m-rating" class="stars" style="font-size:16px; margin-bottom:12px;"></div>
+        <div id="m-specs" class="specs-preview" style="margin-bottom:12px;"></div>
+        <p id="m-notes" style="font-size:13px; line-height:1.6; margin-bottom:12px;"></p>
+        <div id="m-memo" style="font-size:13px; background:#2a241a; padding:10px; border-radius:6px; color:#f0d8a8; margin-bottom:12px;"></div>
+        <div id="m-date" style="font-size:11px; color:var(--muted); margin-bottom:14px; text-align:right;"></div>
+        <button class="btn-secondary" onclick="enterEditMode()">✏️ 内容を編集する</button>
+      </div>
+
+      <!-- 編集モード -->
+      <div id="modal-edit-mode" class="hidden">
+        <h3 style="margin-bottom:12px; color:var(--accent);">記録を編集</h3>
+        <div class="form-group">
+          <label>カテゴリ</label>
+          <select id="e-category">
+            <option>ウイスキー</option><option>ジン</option><option>日本酒</option>
+            <option>焼酎</option><option>その他</option>
+          </select>
+        </div>
+        <div class="form-group"><label>銘柄名</label><input id="e-name" type="text"></div>
+        <div class="form-group"><label>生産者・蒸留所</label><input id="e-producer" type="text"></div>
+        <div class="form-group" style="display:flex; gap:8px;">
+          <div style="flex:2;"><label>産地</label><input id="e-origin" type="text"></div>
+          <div style="flex:1;"><label>度数</label><input id="e-abv" type="text"></div>
+        </div>
+        <div class="form-group"><label>特徴・テイスティングノート</label><textarea id="e-notes" rows="3"></textarea></div>
+        <div class="form-group">
+          <label>評価</label>
+          <select id="e-rating">
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4)</option>
+            <option value="3">★★★☆☆ (3)</option>
+            <option value="2">★★☆☆☆ (2)</option>
+            <option value="1">★☆☆☆☆ (1)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>一言メモ</label><input id="e-memo" type="text"></div>
+
+        <div style="display:flex; gap:8px; margin-top:16px;">
+          <button type="button" class="btn-secondary" style="flex:1;" onclick="cancelEditMode()">キャンセル</button>
+          <button type="button" id="update-btn" class="btn" style="flex:2;" onclick="updateEntry()">変更を保存</button>
+        </div>
+        <button type="button" id="delete-btn" class="btn-danger" onclick="deleteEntry()">🗑️ この記録を図鑑から削除</button>
+      </div>
+
     </div>
   </div>
 </div>
@@ -239,8 +303,8 @@
   let currentFilter = 'すべて';
   let resizedBase64 = '';
   let currentSpecs = {};
+  let editingItem = null;
 
-  // 初期読み込み
   window.onload = () => fetchList();
 
   function switchTab(tab) {
@@ -250,7 +314,6 @@
     document.getElementById('nav-add').classList.toggle('active', tab === 'add');
   }
 
-  // 一覧取得
   async function fetchList() {
     const status = document.getElementById('list-status');
     status.classList.remove('hidden');
@@ -283,7 +346,7 @@
 
     grid.innerHTML = filtered.map(item => `
       <div class="card" onclick="openModal('${item.id}')">
-        <img src="${item.imageUrl || ''}" alt="${item.name}" loading="lazy">
+        <img src="${item.imageUrl || ''}" alt="" loading="lazy">
         <div class="card-body">
           <span class="badge">${item.category}</span>
           <div class="card-title">${item.name}</div>
@@ -294,7 +357,6 @@
     `).join('');
   }
 
-  // 画像選択 ＆ ブラウザ側で軽量リサイズ（長辺1000px・JPEG品質0.75）
   function handlePhotoSelect(event) {
     const file = event.target.files[0];
     if (!file) return;
@@ -314,7 +376,6 @@
 
         document.getElementById('preview-img').src = dataUrl;
         document.getElementById('preview-img').classList.remove('hidden');
-        document.getElementById('upload-placeholder').classList.add('hidden');
         document.getElementById('analyze-btn').classList.remove('hidden');
       };
       img.src = e.target.result;
@@ -322,18 +383,17 @@
     reader.readAsDataURL(file);
   }
 
-  // Gemini APIでラベル解析
   async function analyzePhoto() {
     const btn = document.getElementById('analyze-btn');
     const status = document.getElementById('analyze-status');
     btn.disabled = true;
     status.classList.remove('hidden');
-    status.textContent = 'ラベルを読み取ってGoogle検索中...（5〜10秒ほどかかります）';
+    status.textContent = 'ラベルを読み取って解析中...（5〜10秒ほどかかります）';
 
     try {
       const res = await fetch(GAS_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain' }, // CORSプリフライト回避
+        headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify({ action: 'analyze', imageBase64: resizedBase64, mimeType: 'image/jpeg' })
       });
       const json = await res.json();
@@ -358,7 +418,6 @@
     }
   }
 
-  // スプレッドシート＆ドライブに保存
   async function saveEntry() {
     const btn = document.getElementById('save-btn');
     btn.disabled = true;
@@ -400,9 +459,9 @@
   function resetForm() {
     resizedBase64 = '';
     currentSpecs = {};
-    document.getElementById('photo-input').value = '';
+    document.getElementById('camera-input').value = '';
+    document.getElementById('album-input').value = '';
     document.getElementById('preview-img').classList.add('hidden');
-    document.getElementById('upload-placeholder').classList.remove('hidden');
     document.getElementById('analyze-btn').classList.add('hidden');
     document.getElementById('result-form').classList.add('hidden');
     document.getElementById('analyze-status').classList.add('hidden');
@@ -419,6 +478,11 @@
   function openModal(id) {
     const item = allItems.find(i => i.id === id);
     if (!item) return;
+    editingItem = item;
+
+    document.getElementById('modal-view-mode').classList.remove('hidden');
+    document.getElementById('modal-edit-mode').classList.add('hidden');
+
     document.getElementById('m-img').src = item.imageUrl || '';
     document.getElementById('m-cat').textContent = item.category;
     document.getElementById('m-name').textContent = item.name;
@@ -433,8 +497,93 @@
     document.getElementById('detail-modal').classList.remove('hidden');
   }
 
+  function enterEditMode() {
+    if (!editingItem) return;
+    document.getElementById('e-category').value = editingItem.category || 'その他';
+    document.getElementById('e-name').value = editingItem.name || '';
+    document.getElementById('e-producer').value = editingItem.producer || '';
+    document.getElementById('e-origin').value = editingItem.origin || '';
+    document.getElementById('e-abv').value = editingItem.abv || '';
+    document.getElementById('e-notes').value = editingItem.notes || '';
+    document.getElementById('e-rating').value = editingItem.rating || 3;
+    document.getElementById('e-memo').value = editingItem.memo || '';
+
+    document.getElementById('modal-view-mode').classList.add('hidden');
+    document.getElementById('modal-edit-mode').classList.remove('hidden');
+  }
+
+  function cancelEditMode() {
+    document.getElementById('modal-edit-mode').classList.add('hidden');
+    document.getElementById('modal-view-mode').classList.remove('hidden');
+  }
+
+  async function updateEntry() {
+    if (!editingItem) return;
+    const btn = document.getElementById('update-btn');
+    btn.disabled = true;
+    btn.textContent = '更新中...';
+
+    const updated = {
+      id: editingItem.id,
+      category: document.getElementById('e-category').value,
+      name: document.getElementById('e-name').value,
+      producer: document.getElementById('e-producer').value,
+      origin: document.getElementById('e-origin').value,
+      abv: document.getElementById('e-abv').value,
+      notes: document.getElementById('e-notes').value,
+      rating: Number(document.getElementById('e-rating').value),
+      memo: document.getElementById('e-memo').value
+    };
+
+    try {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'update', item: updated })
+      });
+      const json = await res.json();
+      if (json.status !== 'ok') throw new Error(json.message);
+
+      closeModal();
+      fetchList();
+    } catch (e) {
+      alert('更新に失敗しました: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '変更を保存';
+    }
+  }
+
+  async function deleteEntry() {
+    if (!editingItem) return;
+    if (!confirm(`「${editingItem.name}」を図鑑から削除しますか？`)) return;
+
+    const btn = document.getElementById('delete-btn');
+    btn.disabled = true;
+    btn.textContent = '削除中...';
+
+    try {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'delete', id: editingItem.id })
+      });
+      const json = await res.json();
+      if (json.status !== 'ok') throw new Error(json.message);
+
+      closeModal();
+      fetchList();
+    } catch (e) {
+      alert('削除に失敗しました: ' + e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🗑️ この記録を図鑑から削除';
+    }
+  }
+
   function closeModal() {
     document.getElementById('detail-modal').classList.add('hidden');
+    editingItem = null;
   }
 </script>
 </body>
