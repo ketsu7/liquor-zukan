@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>お酒図鑑</title>
+　<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#121212">
@@ -358,59 +359,68 @@
     `).join('');
   }
 
-    function handlePhotoSelect(event) {
-    const file = event.target.files[0];
+　async function handlePhotoSelect(event) {
+    let file = event.target.files[0];
     if (!file) return;
 
     const status = document.getElementById('analyze-status');
     status.classList.remove('hidden');
     status.textContent = '写真を読み込み中...';
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          // メモリ節約のため最大辺を800pxに設定
-          const maxSide = 800;
-          let w = img.width, h = img.height;
-          if (w > h && w > maxSide) {
-            h = Math.round(h * (maxSide / w));
-            w = maxSide;
-          } else if (h > maxSide) {
-            w = Math.round(w * (maxSide / h));
-            h = maxSide;
+    try {
+      const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || /\.heic$/i.test(file.name);
+      if (isHeic && typeof heic2any === 'function') {
+        status.textContent = 'HEIC画像を変換中...';
+        const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.8 });
+        file = Array.isArray(converted) ? converted[0] : converted;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            const maxSide = 800;
+            let w = img.width, h = img.height;
+            if (w > h && w > maxSide) {
+              h = Math.round(h * (maxSide / w));
+              w = maxSide;
+            } else if (h > maxSide) {
+              w = Math.round(w * (maxSide / h));
+              h = maxSide;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+            resizedBase64 = dataUrl.split(',')[1];
+
+            canvas.width = 0;
+            canvas.height = 0;
+
+            const preview = document.getElementById('preview-img');
+            preview.src = dataUrl;
+            preview.classList.remove('hidden');
+            document.getElementById('analyze-btn').classList.remove('hidden');
+            status.textContent = '写真を読み込みました。「AIで銘柄を検索・自動入力」を押してください。';
+          } catch (err) {
+            status.textContent = '写真の処理に失敗しました。別の写真でお試しください。';
           }
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-
-          // 通信量とメモリを抑えるため画質を0.65に調整
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
-          resizedBase64 = dataUrl.split(',')[1];
-
-          // メモリ解放を促す
-          canvas.width = 0;
-          canvas.height = 0;
-
-          const preview = document.getElementById('preview-img');
-          preview.src = dataUrl;
-          preview.classList.remove('hidden');
-          document.getElementById('analyze-btn').classList.remove('hidden');
-          status.textContent = '写真を読み込みました。「AIで銘柄を検索・自動入力」を押してください。';
-        } catch (err) {
-          status.textContent = '写真の処理に失敗しました。別の写真でお試しください。';
-        }
+        };
+        img.onerror = () => {
+          status.textContent = 'この画像形式は読み込めませんでした。別の写真をお試しください。';
+        };
+        img.src = e.target.result;
       };
-      img.onerror = () => {
-        status.textContent = 'この画像形式は読み込めませんでした。別の写真をお試しください。';
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
+      reader.readAsDataURL(file);
+    } catch (err) {
+      status.textContent = '画像変換に失敗しました: ' + err.message;
+    }
   }
+
 
   async function analyzePhoto() {
     const btn = document.getElementById('analyze-btn');
