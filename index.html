@@ -412,16 +412,6 @@
     reader.readAsDataURL(file);
   }
 
-
-        document.getElementById('preview-img').src = dataUrl;
-        document.getElementById('preview-img').classList.remove('hidden');
-        document.getElementById('analyze-btn').classList.remove('hidden');
-      };
-      img.src = e.target.result;
-    };
-    reader.readAsDataURL(file);
-  }
-
   async function analyzePhoto() {
     const btn = document.getElementById('analyze-btn');
     const status = document.getElementById('analyze-status');
