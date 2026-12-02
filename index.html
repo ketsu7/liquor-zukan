@@ -687,12 +687,20 @@
     if (abv === null || abv === undefined) return '';
     const str = String(abv).trim();
     if (!str) return '';
-    // 「46%」「46.5%」「13.5度」などから数値部分を抜き出して "%" を付与
+
     const numMatch = str.match(/(\d+(?:\.\d+)?)/);
-    if (numMatch) {
-      return `${numMatch[1]}%`;
+    if (!numMatch) {
+      return str.endsWith('%') ? str : `${str}%`;
     }
-    return str.endsWith('%') ? str : `${str}%`;
+
+    let val = parseFloat(numMatch[1]);
+    // 「0.4」「0.13」「0.25」のように1未満の数値（かつ%表記なし）は100倍して%化
+    const hasPercentSign = str.includes('%');
+    if (!hasPercentSign && val > 0 && val < 1) {
+      val = Math.round(val * 1000) / 10;
+    }
+
+    return `${val}%`;
   }
 
 </script>
