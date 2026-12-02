@@ -198,6 +198,10 @@
 
   <div id="result-form" class="hidden">
     <div class="form-group">
+      <label>飲んだ日（写真の日付を自動入力・変更可）</label>
+      <input id="f-date" type="date">
+    </div>
+    <div class="form-group">
       <label>カテゴリ</label>
       <select id="f-category">
         <option>ウイスキー</option><option>ジン</option><option>ワイン</option><option>日本酒</option>
@@ -254,6 +258,10 @@
       <!-- 編集モード -->
       <div id="modal-edit-mode" class="hidden">
         <h3 style="margin-bottom:12px; color:var(--accent);">記録を編集</h3>
+        <div class="form-group">
+          <label>飲んだ日</label>
+          <input id="e-date" type="date">
+        </div>
         <div class="form-group">
           <label>カテゴリ</label>
           <select id="e-category">
@@ -363,6 +371,8 @@
     let file = event.target.files[0];
     if (!file) return;
 
+    document.getElementById('f-date').value = formatDateInput(file.lastModified);
+
     const status = document.getElementById('analyze-status');
     status.classList.remove('hidden');
     status.textContent = '写真を読み込み中...';
@@ -462,6 +472,7 @@
     btn.textContent = '保存中...';
 
     const item = {
+      date: document.getElementById('f-date').value || formatDateInput(new Date()),
       category: document.getElementById('f-category').value,
       name: document.getElementById('f-name').value,
       producer: document.getElementById('f-producer').value,
@@ -531,12 +542,15 @@
     const memoEl = document.getElementById('m-memo');
     memoEl.textContent = item.memo ? `メモ: ${item.memo}` : '';
     memoEl.classList.toggle('hidden', !item.memo);
-    document.getElementById('m-date').textContent = `登録日: ${item.date}`;
+    const normalizedDate = item.date ? String(item.date).replace(/\//g, '-') : '';
+    document.getElementById('m-date').textContent = `飲んだ日: ${normalizedDate}`;
     document.getElementById('detail-modal').classList.remove('hidden');
   }
 
   function enterEditMode() {
     if (!editingItem) return;
+    const normalizedDate = editingItem.date ? String(editingItem.date).replace(/\//g, '-') : '';
+    document.getElementById('e-date').value = normalizedDate || formatDateInput(new Date()); // ★追加
     document.getElementById('e-category').value = editingItem.category || 'その他';
     document.getElementById('e-name').value = editingItem.name || '';
     document.getElementById('e-producer').value = editingItem.producer || '';
@@ -563,6 +577,7 @@
 
     const updated = {
       id: editingItem.id,
+      date: document.getElementById('e-date').value,
       category: document.getElementById('e-category').value,
       name: document.getElementById('e-name').value,
       producer: document.getElementById('e-producer').value,
@@ -623,6 +638,16 @@
     document.getElementById('detail-modal').classList.add('hidden');
     editingItem = null;
   }
+
+  function formatDateInput(msOrDate) {
+    const d = msOrDate ? new Date(msOrDate) : new Date();
+    if (isNaN(d.getTime())) return formatDateInput(new Date());
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
 </script>
 </body>
 </html>
