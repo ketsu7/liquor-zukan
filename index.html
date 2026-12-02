@@ -321,6 +321,12 @@
 
   window.onload = () => fetchList();
 
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/liquor-zukan/sw.js').catch(() => {});
+    });
+  }
+
   function switchTab(tab) {
     document.getElementById('view-list').classList.toggle('hidden', tab !== 'list');
     document.getElementById('view-add').classList.toggle('hidden', tab !== 'add');
