@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>お酒図鑑</title>
+  <script src="https://cdn.jsdelivr.net/npm/exif-js@2.3.0/exif.min.js"></script>
 　<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -367,17 +368,48 @@
     `).join('');
   }
 
-　  async function handlePhotoSelect(event) {
-    let file = event.target.files[0];
-    if (!file) return;
+  function parseExifDate(exifStr) {
+    // Exif形式の例: "2026:08:27 19:30:00"
+    if (!exifStr || typeof exifStr !== 'string') return null;
+    const m = exifStr.match(/^(\d{4}):(\d{2}):(\d{2})/);
+    if (!m) return null;
+    return `${m[1]}-${m[2]}-${m[3]}`;
+  }
 
-    document.getElementById('f-date').value = formatDateInput(file.lastModified);
+  function extractExifDate(targetFile) {
+    return new Promise((resolve) => {
+      if (typeof EXIF === 'undefined' || !EXIF.getData) {
+        resolve(null);
+        return;
+      }
+      try {
+        EXIF.getData(targetFile, function () {
+          const raw =
+            EXIF.getTag(this, 'DateTimeOriginal') ||
+            EXIF.getTag(this, 'CreateDate') ||
+            EXIF.getTag(this, 'DateTime');
+          resolve(parseExifDate(raw));
+        });
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
 
+  async function handlePhotoSelect(event) {
+    const originalFile = event.target.files[0];
+    if (!originalFile) return;
+
+    let file = originalFile;
     const status = document.getElementById('analyze-status');
     status.classList.remove('hidden');
     status.textContent = '写真を読み込み中...';
 
-    // HEIC変換を試す（失敗しても止まらず次の読み込みへ進む）
+    // まずはExifの撮影日を取得（取れなければファイルの更新日時を使う）
+    const exifDate = await extractExifDate(originalFile);
+    document.getElementById('f-date').value = exifDate || formatDateInput(originalFile.lastModified);
+
+    // HEIC変換を試す
     try {
       const isHeic = file.type === 'image/heic' || file.type === 'image/heif' || /\.heic$/i.test(file.name);
       if (isHeic && typeof heic2any === 'function') {
@@ -407,7 +439,8 @@
           }
           canvas.width = w;
           canvas.height = h;
-          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
 
           const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
           resizedBase64 = dataUrl.split(',')[1];
@@ -418,7 +451,9 @@
           preview.src = dataUrl;
           preview.classList.remove('hidden');
           document.getElementById('analyze-btn').classList.remove('hidden');
-          status.textContent = '写真を読み込みました。「AIで銘柄を検索・自動入力」を押してください。';
+
+          const dateLabel = exifDate ? `撮影日（${exifDate}）を自動入力しました` : '日付を自動入力しました（必要に応じて調整してください）';
+          status.textContent = `写真を読み込みました。${dateLabel}。`;
         } catch (err) {
           status.textContent = '写真の処理に失敗しました。別の写真でお試しください。';
         }
