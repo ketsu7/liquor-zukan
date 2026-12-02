@@ -165,6 +165,23 @@
       float: right; background: none; border: none; color: var(--muted); font-size: 24px; cursor: pointer; line-height: 1;
     }
     .status-msg { text-align: center; padding: 12px; font-size: 13px; color: var(--accent); }
+    .sort-bar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 0 16px 10px;
+    }
+    .sort-select {
+      background: #1e1e1e;
+      color: #e0d6c3;
+      border: 1px solid #333;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      outline: none;
+    }
+    .sort-select:focus {
+      border-color: #c59b5f;
+    }
   </style>
 </head>
 <body>
@@ -181,6 +198,13 @@
   <button class="filter-btn" onclick="setFilter('日本酒')">日本酒</button>
   <button class="filter-btn" onclick="setFilter('焼酎')">焼酎</button>
   <button class="filter-btn" onclick="setFilter('その他')">その他</button>
+  </div>
+  <div class="sort-bar">
+    <select id="sort-select" class="sort-select" onchange="renderList()">
+      <option value="date-desc">飲んだ日：新しい順</option>
+      <option value="date-asc">飲んだ日：古い順</option>
+      <option value="name-asc">名前順</option>
+    </select>
   </div>
   <div id="list-status" class="status-msg">読み込み中...</div>
   <div class="grid" id="zukan-grid"></div>
@@ -369,6 +393,19 @@
     const filtered = currentFilter === 'すべて'
       ? allItems
       : allItems.filter(i => i.category === currentFilter);
+
+    const sortType = document.getElementById('sort-select').value;
+  filtered.sort((a, b) => {
+    if (sortType === 'name-asc') {
+      return String(a.name || '').localeCompare(String(b.name || ''), 'ja', { numeric: true });
+    }
+    const da = String(a.date || '');
+    const db = String(b.date || '');
+    if (da === db) return 0;
+    if (!da) return 1;
+    if (!db) return -1;
+    return sortType === 'date-asc' ? da.localeCompare(db) : db.localeCompare(da);
+  });
 
     grid.innerHTML = filtered.map(item => `
       <div class="card" onclick="openModal('${item.id}')">
