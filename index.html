@@ -11,7 +11,7 @@
   <link rel="icon" href="/liquor-zukan/icon-192.png?v=4">
   <link rel="apple-touch-icon" href="/liquor-zukan/icon-192.png?v=4">
   <link rel="manifest" href="/liquor-zukan/manifest.json?v=4">
-  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.umd.js"></script>
 　<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <link rel="manifest" href="/liquor-zukan/manifest.json">
   <meta name="theme-color" content="#121212">
@@ -323,6 +323,7 @@
   let resizedBase64 = '';
   let currentSpecs = {};
   let editingItem = null;
+  let selectedPhotoDate = '';
 
   window.onload = () => fetchList();
 
@@ -425,7 +426,8 @@
 
     // まずはExifの撮影日を取得（取れなければファイルの更新日時を使う）
     const exifDate = await extractExifDate(originalFile);
-    document.getElementById('f-date').value = exifDate || formatDateInput(originalFile.lastModified);
+    selectedPhotoDate = exifDate || formatDateInput(originalFile.lastModified);
+    document.getElementById('f-date').value = selectedPhotoDate;
 
     // HEIC変換を試す
     try {
@@ -506,6 +508,9 @@
       document.getElementById('f-producer').value = d.producer || '';
       document.getElementById('f-origin').value = d.origin || '';
       document.getElementById('f-abv').value = formatAbv(d.abv);
+      if (selectedPhotoDate) {
+        document.getElementById('f-date').value = selectedPhotoDate;
+      }
       document.getElementById('f-notes').value = d.notes || '';
       currentSpecs = d.specs || {};
       renderSpecs('f-specs-preview', currentSpecs);
