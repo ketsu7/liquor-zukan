@@ -11,7 +11,7 @@
   <link rel="icon" href="/liquor-zukan/icon-192.png?v=4">
   <link rel="apple-touch-icon" href="/liquor-zukan/icon-192.png?v=4">
   <link rel="manifest" href="/liquor-zukan/manifest.json?v=4">
-  <script src="https://cdn.jsdelivr.net/npm/exif-js@2.3.0/exif.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/lite.umd.js"></script>
 　<script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
   <link rel="manifest" href="/liquor-zukan/manifest.json">
   <meta name="theme-color" content="#121212">
@@ -390,24 +390,28 @@
     return `${m[1]}-${m[2]}-${m[3]}`;
   }
 
-  function extractExifDate(targetFile) {
-    return new Promise((resolve) => {
-      if (typeof EXIF === 'undefined' || !EXIF.getData) {
-        resolve(null);
-        return;
-      }
-      try {
-        EXIF.getData(targetFile, function () {
-          const raw =
-            EXIF.getTag(this, 'DateTimeOriginal') ||
-            EXIF.getTag(this, 'CreateDate') ||
-            EXIF.getTag(this, 'DateTime');
-          resolve(parseExifDate(raw));
-        });
-      } catch (e) {
-        resolve(null);
-      }
-    });
+    function parseExifDate(raw) {
+    if (!raw) return null;
+    if (raw instanceof Date && !isNaN(raw.getTime())) {
+      return formatDateInput(raw);
+    }
+    if (typeof raw === 'string') {
+      const m = raw.match(/^(\d{4})[-:](\d{2})[-:](\d{2})/);
+      if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    }
+    return null;
+  }
+
+  async function extractExifDate(targetFile) {
+    if (typeof exifr === 'undefined' || !exifr.parse) return null;
+    try {
+      const data = await exifr.parse(targetFile, ['DateTimeOriginal', 'CreateDate', 'ModifyDate']);
+      if (!data) return null;
+      const raw = data.DateTimeOriginal || data.CreateDate || data.ModifyDate;
+      return parseExifDate(raw);
+    } catch (e) {
+      return null;
+    }
   }
 
   async function handlePhotoSelect(event) {
