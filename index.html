@@ -361,7 +361,7 @@
         <div class="card-body">
           <span class="badge">${item.category}</span>
           <div class="card-title">${item.name}</div>
-          <div class="card-sub">${item.origin} / ${item.abv}</div>
+          <div class="card-sub">${item.origin} / ${formatAbv(item.abv)}</div>
           <div class="stars">${'★'.repeat(item.rating)}${'☆'.repeat(5 - item.rating)}</div>
         </div>
       </div>
@@ -487,7 +487,7 @@
       document.getElementById('f-name').value = d.name || '';
       document.getElementById('f-producer').value = d.producer || '';
       document.getElementById('f-origin').value = d.origin || '';
-      document.getElementById('f-abv').value = d.abv || '';
+      document.getElementById('f-abv').value = formatAbv(d.abv);
       document.getElementById('f-notes').value = d.notes || '';
       currentSpecs = d.specs || {};
       renderSpecs('f-specs-preview', currentSpecs);
@@ -570,7 +570,7 @@
     document.getElementById('m-img').src = item.imageUrl || '';
     document.getElementById('m-cat').textContent = item.category;
     document.getElementById('m-name').textContent = item.name;
-    document.getElementById('m-sub').textContent = `${item.producer} / ${item.origin} / ${item.abv}`;
+    document.getElementById('m-sub').textContent = `${item.producer} / ${item.origin} / ${formatAbv(item.abv)}`;
     document.getElementById('m-rating').textContent = '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating);
     renderSpecs('m-specs', item.specs);
     document.getElementById('m-notes').textContent = item.notes;
@@ -590,7 +590,7 @@
     document.getElementById('e-name').value = editingItem.name || '';
     document.getElementById('e-producer').value = editingItem.producer || '';
     document.getElementById('e-origin').value = editingItem.origin || '';
-    document.getElementById('e-abv').value = editingItem.abv || '';
+    document.getElementById('e-abv').value = formatAbv(editingItem.abv);
     document.getElementById('e-notes').value = editingItem.notes || '';
     document.getElementById('e-rating').value = editingItem.rating || 3;
     document.getElementById('e-memo').value = editingItem.memo || '';
@@ -681,6 +681,18 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
+  }
+
+  function formatAbv(abv) {
+    if (abv === null || abv === undefined) return '';
+    const str = String(abv).trim();
+    if (!str) return '';
+    // 「46%」「46.5%」「13.5度」などから数値部分を抜き出して "%" を付与
+    const numMatch = str.match(/(\d+(?:\.\d+)?)/);
+    if (numMatch) {
+      return `${numMatch[1]}%`;
+    }
+    return str.endsWith('%') ? str : `${str}%`;
   }
 
 </script>
